@@ -1,0 +1,17 @@
+#!/bin/sh
+# docker compose for this project: Colima's socket and a separate config, so the build never
+# touches the macOS keychain (your ~/.docker and registry logins stay as they are).
+export PATH="$HOME/.docker-cosmos/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export DOCKER_CONFIG="$HOME/.docker-cosmos"
+export DOCKER_HOST="unix://$HOME/.config/colima/default/docker.sock"
+cd "$(dirname "$0")" || exit 1
+if [ "$1" != "build" ]; then exec docker compose "$@"; fi
+# Colima's disk is a file that only grows: every rebuild leaves old layers behind, and once it filled
+# the Mac's disk the VM's filesystem broke. After a build, keep a small cache and hand freed space back.
+docker compose "$@"
+status=$?
+docker image prune -f >/dev/null
+docker builder prune -f --keep-storage 3gb >/dev/null
+COLIMA=$(command -v colima || echo /opt/homebrew/bin/colima)
+"$COLIMA" ssh -- sudo fstrim -a >/dev/null 2>&1
+exit $status

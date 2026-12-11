@@ -1,0 +1,85 @@
+name: cosmos
+
+x-base: &base
+  image: cosmos:local
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  restart: "no"
+
+services:
+  # Orchestrator + model CLIs + credentials. The only service that talks to model APIs.
+  cosmos:
+    <<: *base
+    build: { context: ., target: base }
+    command: ["core/cosmos.ts", "start"]
+    environment:
+      COSMOS_FORGE_URL: http://forge:7788
+      COSMOS_EYE_URL: http://eye:7791
+      COSMOS_REQUIRE_FORGE: "1"
+      COSMOS_SPLIT_HOME: "1"
+      COSMOS_STATE: /state
+    volumes:
+      - ${COSMOS_WORLD_DIR:-./world}:/world
+      - state:/state
+      - auth:/home/node
+    networks: [inner, egress]
+    stop_grace_period: 10m
+    deploy:
+      resources:
+        limits: { cpus: "2", memory: 3g, pids: 512 }
+
+  # Runs every piece of being-written code. No credentials, no internet.
+  forge:
+    <<: *base
+    command: ["core/forge.ts"]
+    volumes:
+      # read-only: being code changes the world only through effects the physics engine accepts
+      - ${COSMOS_WORLD_DIR:-./world}:/world:ro
+    networks: [inner]
+    deploy:
+      resources:
+        limits: { cpus: "1", memory: 1g, pids: 256 }
+
+  # The beings' eye: photographs the universe. No credentials, no internet, world read-only.
+  eye:
+    <<: *base
+    image: cosmos-eye:local
+    build: { context: ., target: eye }
+    command: ["core/eye.ts"]
+    volumes:
+      - ${COSMOS_WORLD_DIR:-./world}:/world:ro
+    networks: [inner]
+    shm_size: 512m
+    deploy:
+      resources:
+        limits: { cpus: "1", memory: 1536m, pids: 512 }
+
+  # Read-only window onto the world for the browser on the host.
+  observatory:
+    <<: *base
+    command: ["core/stream.ts"]
+    environment:
+      COSMOS_HOST: 0.0.0.0
+      COSMOS_STATE: /state
+    volumes:
+      - ${COSMOS_WORLD_DIR:-./world}:/world:ro
+      - state:/state:ro
+    ports:
+      - "127.0.0.1:${COSMOS_PORT:-7777}:7777"
+    networks: [egress]
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 512m, pids: 128 }
+
+networks:
+  inner:
+    internal: true
+  egress: {}
+
+volumes:
+  # git history + token ledger: never mounted into the forge (project-scoped, so forks get their own)
+  state: {}
+  auth:
+    name: cosmos-auth

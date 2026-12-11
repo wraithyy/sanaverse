@@ -1,0 +1,15 @@
+export type Axis = { name: string; description: string; channel: string; min: number; max: number; inventor?: string; born?: number; disabled?: boolean };
+export type Being = { id: string; name: string; species: string; energy: number; generation: number; parent: string | null; born?: number; alive: boolean; coords: Record<string, number>; purpose?: string; sigil?: string; epithet?: string; matter?: number; temperament?: string; lifespan?: number; renown?: number };
+export type Entity = { id: string; name: string; description?: string; purpose?: string; maker?: string; born?: number; coords: Record<string, number>; energy?: number; price?: number; handlers?: string[]; ruined?: boolean; disabled?: boolean; monument?: boolean; matter?: number; builders?: Record<string, number>; state?: Record<string, unknown>; powers?: string[]; holder?: string; link?: string; admired?: Record<string, number> };
+export type Place = { id: string; name: string; founder: string; coords: Record<string, number>; epoch: number; laws: { text: string; by: string; epoch: number }[]; matter?: number; festivals?: { name: string; epoch: number; every: number; by: string }[] };
+export type Verb = { name: string; description?: string; inventor?: string; born?: number; params?: Record<string, string>; price?: number; uses?: number };
+export type Ev = { epoch: number; kind: string; who?: string; to?: string; target?: string; verb?: string; text?: string; secret?: boolean; event?: string; strength?: number; cast?: string[] };
+export type Cloud = { id: string; coords: Record<string, number>; amount: number };
+export type Cosmos = { epoch: number; era: string; axes: Axis[]; dust?: Cloud[] };
+export type Text = { id: string; title: string; genre: string; author: string; epoch: number };
+export type Guild = { id: string; name: string; founder: string; members: string[]; energy: number; matter: number; epoch: number; creed?: string };
+export type Commission = { id: string; by: string; guild?: string; thing: string; reward: number; epoch: number; note?: string };
+export type Region = { key: string; name: string; discoverer: string; epoch: number; coords: Record<string, number> };
+export type State = { guilds?: Guild[]; commissions?: Commission[]; regions?: Region[]; roads?: { a: string; b: string; n: number }[]; places?: Place[]; library?: Text[]; cosmos: Cosmos; beings: Being[]; entities: Entity[]; verbs?: Verb[]; auras?: { axes: Record<string, string>; entities: Record<string, string>; shapes?: Record<string, string>; beings?: Record<string, string>; forms?: Record<string, string>; blocks?: Record<string, [number, number, number, string?][] | null>; terrain?: Record<string, [number, number, number, string?][] | null> }; recent?: Ev[]; narration?: Ev[] };
+export type Epoch = { epoch: number; era: string; counts: Record<string, number>; highlights: string[] };
+export type Ref = { kind: "being" | "thing" | "law" | "verb" | "epoch" | "text" | "place"; id: string };

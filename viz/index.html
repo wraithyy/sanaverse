@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cosmos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,300&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="sky"></canvas>
+  <div id="labels"></div>
+
+  <header id="hud">
+    <div class="mark">cosmos</div>
+    <div id="era">Silence</div>
+    <div id="meta">epoch 0</div>
+    <div id="mode" hidden></div>
+  </header>
+
+  <nav id="atlas" aria-label="Atlas of the universe">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="history" aria-selected="true">History <span></span></button>
+      <button role="tab" data-tab="beings">Beings <span></span></button>
+      <button role="tab" data-tab="things">Things <span></span></button>
+      <button role="tab" data-tab="laws">Laws <span></span></button>
+      <button role="tab" data-tab="verbs">Verbs <span></span></button>
+      <button role="tab" data-tab="places">Places <span></span></button>
+      <button role="tab" data-tab="guilds">Guilds <span></span></button>
+      <button role="tab" data-tab="library">Library <span></span></button>
+    </div>
+    <input id="atlas-search" type="search" placeholder="search" aria-label="Search the atlas" />
+    <ul id="atlas-list"></ul>
+  </nav>
+
+  <aside id="narrator">
+    <h2>Narrator</h2>
+    <div id="narration"><p class="empty">The narrator has not spoken yet.</p></div>
+  </aside>
+
+  <aside id="drawer" hidden aria-live="polite">
+    <div class="drawer-nav">
+      <button id="drawer-back" aria-label="Back">back</button>
+      <button id="drawer-close" aria-label="Close">close</button>
+    </div>
+    <div id="drawer-body"></div>
+  </aside>
+
+  <div id="legend" aria-label="Legend">
+    <span><i class="dot" style="--c:#ffb185"></i>claude-kind</span>
+    <span><i class="dot" style="--c:#8fe6ff"></i>codex-kind</span>
+    <span><i class="dot" style="--c:#c8a0ff"></i>gemini-kind</span>
+    <span><i class="dot dim"></i>faded</span>
+    <span><i class="diamond"></i>thing</span>
+    <span><i class="line"></i>parent to child</span>
+    <span><i class="flash"></i>bright flash = act / invention</span>
+  </div>
+
+  <div id="title" aria-live="polite"></div>
+  <div id="subtitle" aria-live="polite"></div>
+  <section id="now" aria-label="What is happening now"><h2>Now</h2><ol id="now-list"></ol></section>
+  <div id="bubbles"></div>
+  <div id="tooltip" hidden></div>
+
+  <footer id="timeline">
+    <div id="tl-bars" role="list" aria-label="Epochs"></div>
+    <div id="tl-tip" hidden></div>
+    <button id="timelapse" aria-pressed="false">timelapse</button>
+    <button id="live">live</button>
+    <button id="director">director on</button>
+    <button id="sound">sound off</button>
+  </footer>
+
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

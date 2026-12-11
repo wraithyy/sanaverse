@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200" role="img" aria-labelledby="title">
+  <title id="title">SaNaVerse</title>
+  <rect width="640" height="200" rx="24" fill="#07080c"/>
+
+  <g stroke-linejoin="round">
+    <ellipse cx="130" cy="151" rx="79" ry="19" fill="none" stroke="#d9b48a" stroke-width="1.5"/>
+    <circle cx="130" cy="34" r="3.5" fill="#ffd9a0"/>
+
+    <g>
+      <polygon points="84,124 98,116 112,124 98,132" fill="#f5f1e8"/>
+      <polygon points="84,124 98,132 98,148 84,140" fill="#cfc6b4"/>
+      <polygon points="98,132 112,124 112,140 98,148" fill="#a89f8f"/>
+
+      <polygon points="112,124 126,116 140,124 126,132" fill="#d9b48a"/>
+      <polygon points="112,124 126,132 126,148 112,140" fill="#b8875a"/>
+      <polygon points="126,132 140,124 140,140 126,148" fill="#8c5e3c"/>
+
+      <polygon points="140,124 154,116 168,124 154,132" fill="#f5f1e8"/>
+      <polygon points="140,124 154,132 154,148 140,140" fill="#cfc6b4"/>
+      <polygon points="154,132 168,124 168,140 154,148" fill="#a89f8f"/>
+
+      <polygon points="98,100 112,92 126,100 112,108" fill="#6aa3c4"/>
+      <polygon points="98,100 112,108 112,124 98,116" fill="#3d6f99"/>
+      <polygon points="112,108 126,100 126,116 112,124" fill="#57524b"/>
+
+      <polygon points="126,100 140,92 154,100 140,108" fill="#9cb86a"/>
+      <polygon points="126,100 140,108 140,124 126,116" fill="#6c8f47"/>
+      <polygon points="140,108 154,100 154,116 140,124" fill="#57524b"/>
+
+      <polygon points="112,76 126,68 140,76 126,84" fill="#f5f1e8"/>
+      <polygon points="112,76 126,84 126,100 112,92" fill="#cfc6b4"/>
+      <polygon points="126,84 140,76 140,92 126,100" fill="#a89f8f"/>
+
+      <polygon points="154,124 168,116 182,124 168,132" fill="#d9b48a"/>
+      <polygon points="154,124 168,132 168,148 154,140" fill="#b8875a"/>
+      <polygon points="168,132 182,124 182,140 168,148" fill="#8c5e3c"/>
+    </g>
+  </g>
+
+  <text x="220" y="122" font-family="Cormorant Garamond, Georgia, serif" font-size="64" letter-spacing="-1.5">
+    <tspan fill="#e9e4da">Sa</tspan><tspan fill="#ffd9a0">Na</tspan><tspan fill="#e9e4da">Verse</tspan>
+  </text>
+</svg>

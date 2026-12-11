@@ -1,0 +1,97 @@
+[world]
+wakes_per_epoch = 6
+parallel = 3
+wake_timeout_sec = 240
+max_tool_calls = 12
+epoch_pause_sec = 3
+genesis_energy = 100
+code_timeout_ms = 3000
+seed_per_epoch = 40
+solidify_after = 10
+miracle_multiplier = 10
+max_scenes = 1
+scene_rounds = 1
+tick_max = 200
+# All matter that will ever exist, in one cloud at the Point. Conserved forever.
+genesis_matter = 8000
+# fresh dust drifting in each epoch: base + per living being (matter never runs out, but lands far from settlements)
+matter_inflow = 30
+matter_inflow_per_being = 4
+# Beings age: each lives about lifespan +- jitter epochs, then dies of old age. Children carry the story on.
+lifespan = 40
+lifespan_jitter = 12
+
+# Model ids are knobs: set each to the cheapest model your CLI offers.
+[species.claude]
+model = "haiku"
+enabled = true
+
+[species.codex]
+model = "gpt-6-luna"  # cheapest model a ChatGPT-account Codex offers
+enabled = true
+# metabolism: the codex CLI spends about twice the tokens per waking for the same deeds (its own system
+# prompt and tool schemas), so a codex being pays 1 energy per this many tokens instead of costs.tokens_per_energy
+tokens_per_energy = 12000
+
+[species.gemini]
+model = "gemini-2.5-flash"
+enabled = false
+
+# Out-of-world observer that explains each epoch in the GUI. Charged to the claude budget.
+[narrator]
+model = "haiku"
+language = "Czech"
+
+# Real token budget per provider window. Set tokens_per_window to what you are willing
+# to burn per window; reserve is the fraction never touched (left for your real work).
+[budget.claude]
+window_hours = 5
+tokens_per_window = 2_000_000
+reserve = 0.15
+
+[budget.codex]
+window_hours = 5
+tokens_per_window = 1_000_000
+reserve = 0.15
+
+[budget.gemini]
+window_hours = 24
+tokens_per_window = 1_000_000
+reserve = 0.15
+
+# A god outside the world sends a cosmic event every `every` epochs (charged to the claude budget).
+[god]
+every = 8
+model = "haiku"
+
+# Each kind has gifts: multipliers on what verbs cost it (below 1 = cheaper). Kinds need each other.
+[affinity.claude]
+make = 0.6
+form = 0.6
+give = 0.8
+inscribe = 1.4
+verb = 1.4
+
+[affinity.codex]
+inscribe = 0.6
+verb = 0.6
+write = 0.6
+make = 1.4
+form = 1.4
+
+[affinity.gemini]
+
+[costs]
+verb = 1
+make = 5
+inscribe_verb = 15
+# a power acts every epoch on everyone in reach, so inventing one costs twice a verb
+inscribe_power = 30
+inscribe_axiom = 40
+beget_min = 20
+tokens_per_energy = 6000
+contribute = 1
+write = 3
+unmake_per_matter = 0.2
+whisper = 1
+matter_per_energy = 10
