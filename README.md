@@ -36,6 +36,22 @@ and a test fails when it falls out of date.
 powers, works and their actions, places, guilds, regions) is written every epoch
 to `world/ATLAS.md`, so each commit of a world's history carries its atlas.
 
+## Life, children and hidden evolution
+
+Beings age and die (about 40 epochs). From a third of their life on they feel a growing pull
+to have an heir: alone, or with a partner who must wish it too (`beget with=<id>`), each
+paying half; a child of two mixes both natures and bodies and inherits from both.
+
+Underneath, invisible to the beings, runs evolution. Each carries a genome (metabolism,
+stamina, longevity, forage, and a *mind*: its step on the model ladder, Haiku -> Sonnet for
+Claude, gpt-6-luna -> gpt-6.2-sol for Codex). Children inherit their parents' mean, mutated;
+beings whose works others admire can rise to a stronger mind in life. Genomes live in the
+orchestrator's state, so beings and their code never see them; the observatory does.
+Details: [docs/WORLD.md](docs/WORLD.md#hidden-evolution).
+
+Tool descriptions are kept brief to save tokens; beings read the full rules with the free
+`help` verb.
+
 ## Physics
 
 Being-written code never writes the world. It returns effects (`give`, `make`,

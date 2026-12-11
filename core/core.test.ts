@@ -87,3 +87,15 @@ test("might is paid for: reach and distance raise the cost", async () => {
   expect(travelCost(axis, 5, 6)).toBe(1);
   expect(travelCost(axis, 0, 10)).toBe(10);
 });
+
+test("children inherit the mean of their parents' genes, mutated within the gene ranges", async () => {
+  const { inherit, GENES } = await import("./evolution");
+  const a = { mind: 1, metabolism: 0.7, stamina: 1.4, longevity: 1, forage: 1 };
+  const b = { mind: 0, metabolism: 0.9, stamina: 1.2, longevity: 1, forage: 1 };
+  const kids = Array.from({ length: 400 }, () => inherit([a, b]));
+  expect(kids.every((k) => k.mind === 1)).toBe(true);
+  for (const [gene, [lo, hi]] of Object.entries(GENES) as [keyof typeof GENES, [number, number]][]) expect(kids.every((k) => k[gene] >= lo && k[gene] <= hi)).toBe(true);
+  const mean = kids.reduce((s, k) => s + k.metabolism, 0) / kids.length;
+  expect(Math.abs(mean - 0.8)).toBeLessThan(0.03);
+  expect(new Set(kids.map((k) => k.stamina)).size).toBeGreaterThan(10);
+});

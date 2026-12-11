@@ -60,6 +60,25 @@ tokens_per_window = 1_000_000
 reserve = 0.15
 
 # A god outside the world sends a cosmic event every `every` epochs (charged to the claude budget).
+# Hidden evolution: beings may rise to a stronger mind (the next model of their kind) and children are born
+# at their parents' level. Beings are never told (tiers live in STATE); only the observatory shows it.
+[evolution]
+enabled = true
+renown = 3          # admiration others gave its works
+works = 2           # standing works it made (or one child instead)
+age = 8             # epochs lived
+max_ascended = 2    # at most this many raised minds alive at once (budget guard)
+hybrid_chance = 0.3 # a child of two kinds may be born one step higher
+
+[evolution.ladder]
+claude = ["haiku", "sonnet"]
+codex = ["gpt-6-luna", "gpt-6.2-sol"]
+
+# stronger models use the subscription up faster: their tokens count this many times against the budget
+[evolution.budget_weight]
+sonnet = 4
+"gpt-6.2-sol" = 3
+
 [god]
 every = 8
 model = "haiku"

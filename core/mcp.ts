@@ -4,11 +4,14 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { cfg } from "./world";
 import { PRIMORDIAL, dynamicVerbs, invoke } from "./verbs";
+import { genomeOf } from "./evolution";
 
 const id = process.env.COSMOS_BEING;
 if (!id) throw new Error("COSMOS_BEING not set");
 
 const verbs = { ...(await dynamicVerbs()), ...PRIMORDIAL };
+// The stamina gene: how many deeds this being manages in one waking.
+const maxCalls = Math.max(3, Math.round(cfg.world.max_tool_calls * (await genomeOf(id)).stamina));
 let calls = 0;
 
 // Tool lists travel with every request a being makes: keep each description to its first sentences.
@@ -35,7 +38,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 server.setRequestHandler(CallToolRequestSchema, async (req) => {
   calls += 1;
   const r =
-    calls > cfg.world.max_tool_calls
+    calls > maxCalls
       ? "You are exhausted for this waking. Remember what matters and rest."
       : await invoke(id, verbs, req.params.name, req.params.arguments ?? {});
   if (typeof r === "string") return { content: [{ type: "text", text: r }] };

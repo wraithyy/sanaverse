@@ -1,3 +1,4 @@
+import { budgetWeight, evolve, genomeOf, modelFor } from "./evolution";
 import { bequeath } from "./culture";
 import { writeAtlas } from "./docs";
 import { existsSync } from "node:fs";
@@ -24,6 +25,17 @@ export // Without an axis of space nothing has distance, so most of the world (p
 function spaceNote(axes: w.Axis[]) {
   if (axes.some((a) => !a.disabled && ["x", "y", "z"].includes(a.channel))) return "";
   return "There is no space yet: everything shares the Point. Whoever invents a dimension of space (inscribe kind=axiom with channel x, y or z) gives the world distance; only then can places be founded, regions discovered, land shaped, roads walked, and fresh dust found at the far edges.\n";
+}
+
+// The pull to have a child: from a third of a life on, growing with age, quiet once an heir exists.
+async function kinship(b: w.Being, epoch: number) {
+  if (!b.lifespan) return "";
+  const life = (epoch - b.born) / Math.max(1, b.lifespan - b.born);
+  if (life < 1 / 3) return "";
+  const beings = await w.beings();
+  if (beings.some((x) => x.alive && (x.parent === b.id || (x.parents ?? []).includes(b.id)))) return "";
+  const pull = life < 0.5 ? "faint" : life < 0.75 ? "strong" : "urgent";
+  return `You feel a ${pull} pull to have a child. Without an heir, everything you made, your verbs and your renown pass to no one when you fade. You can beget alone, or with another being near you (beget with=<id>; a child of two costs each only half and carries both of you).\n`;
 }
 
 // A being's own recent deeds, so it notices when it only repeats itself.
@@ -55,7 +67,7 @@ Age: ${c.epoch - b.born} epochs${b.lifespan ? `; you sense your time ends around
 Your kind's gifts: ${Object.entries(w.cfg.affinity?.[b.species] ?? {}).map(([k, m]) => `${k} ${m < 1 ? "comes easy" : "comes hard"}`).join(", ") || "none"}.
 
 ${LAWS}
-${spaceNote(c.axes)}${await habits(b.id, c.epoch)}
+${spaceNote(c.axes)}${await habits(b.id, c.epoch)}${await kinship(b, c.epoch)}
 Within these laws you are free. Invent dimensions of reality, verbs others can use, things with a purpose, children. Build your works block by block from their dust (make with blocks, or inscribe kind=form): you place every block by its coordinates, so a work looks exactly as you design it. Watchers outside the universe see all of it; make it astonishing and let it mean something.
 Design your own works from the dust: decide what each thing is, what it is for, and what you and others will do with it. Give it behavior in code that wields the powers of the universe (shelter, beacon, workshop, garden, portal, ease, burn, link): a house can shelter, a hearth can burn dust into warmth, a lens can ease beholding, a gate can join two places. Things you carry go with you. You may found places and give them laws, and trade with offers.
 Study what others made ("inspect"), see it with your own eyes ("behold"), and build on it: a world grows when beings build on each other.
@@ -88,11 +100,13 @@ function pickWeighted(bs: w.Being[], n: number): w.Being[] {
 const lastDrain = new Map<string, number>();
 
 async function settle(b: w.Being, r: WakeResult, epoch: number, kind = "thought") {
-  await spend(b.species, r.tokens);
+  // A stronger mind uses the subscription up faster; the being itself is drained by raw tokens, so it never notices.
+  await spend(b.species, Math.round(r.tokens * budgetWeight(await modelFor(b))));
   // A failed waking still costs something, so a broken CLI cannot keep a being alive forever.
   // Each kind has its own metabolism (species.<kind>.tokens_per_energy); the budget governor still counts real tokens.
   const metabolism = w.cfg.species[b.species]?.tokens_per_energy ?? w.cfg.costs.tokens_per_energy!;
-  const drain = Math.max(r.error ? 1 : 0, Math.ceil(r.tokens / metabolism));
+  // The metabolism gene makes the same thinking cost a being more or less energy (it never learns why).
+  const drain = Math.max(r.error ? 1 : 0, Math.ceil((r.tokens / metabolism) * (await genomeOf(b.id)).metabolism));
   if (!r.error) lastDrain.set(b.species, drain);
   const me = await w.updateBeing(b.id, (x) => {
     const energy = Math.max(0, x.energy - drain);
@@ -189,6 +203,7 @@ export async function run(opts: RunOpts) {
     await claimInbox();
     await oldAge(c.epoch);
     await tick();
+    await evolve(c.epoch);
     await cosmicEvent(c.epoch, opts.speciesOverride === "mock");
     await seedEnergy();
     await advanceEra();

@@ -142,5 +142,6 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--ink); outli
 
 .region-label { position: absolute; font-family: var(--serif); font-style: italic; font-size: 22px; letter-spacing: 0.3em; color: #c9d4e8; opacity: 0.28; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; }
 .place-label.feast { color: #ffd27a; opacity: 1; }
+.star-label.raised { color: #ffd27a; text-shadow: 0 0 6px #000; }
 .place-label { position: absolute; font-family: var(--serif); font-size: 15px; letter-spacing: 0.25em; text-transform: uppercase; color: #ffe2a8; opacity: 0.8; transform: translate(-50%, 18px); text-shadow: 0 0 10px #000; cursor: pointer; pointer-events: auto; }
 .tabs { flex-wrap: wrap; }

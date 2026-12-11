@@ -1,4 +1,5 @@
 // Observatory: live state, history (snapshots from git), details of every construct, and the viz.
+import { genomes } from "./evolution";
 import { existsSync, statSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import * as w from "./world";
@@ -155,6 +156,7 @@ async function state() {
     library: await libraryIndex(500),
     places,
     guilds: await w.guilds(),
+    minds: Object.fromEntries(Object.entries(await genomes()).filter(([, g]) => g.mind > 0).map(([id, g]) => [id, g.mind])),
     commissions: await w.commissions(),
     regions: await w.regions(),
     cosmos,
@@ -168,7 +170,7 @@ async function state() {
 }
 
 // ---------- timeline & details ----------
-const NOTABLE = new Set(["power", "trigger", "teach", "inherit", "guild", "commission", "landscape", "festival", "discover", "admire", "burn", "found", "decree", "trade", "cosmic", "write", "unmake", "form", "monument", "axiom", "verb", "birth", "death", "era", "omen", "ruin", "make", "scene", "purpose", "naming", "handler", "aura"]);
+const NOTABLE = new Set(["courtship", "power", "trigger", "teach", "inherit", "guild", "commission", "landscape", "festival", "discover", "admire", "burn", "found", "decree", "trade", "cosmic", "write", "unmake", "form", "monument", "axiom", "verb", "birth", "death", "era", "omen", "ruin", "make", "scene", "purpose", "naming", "handler", "aura"]);
 async function timeline() {
   const byEpoch = new Map<number, { epoch: number; era: string; counts: Record<string, number>; highlights: string[] }>();
   let era = "Silence";
@@ -193,6 +195,8 @@ async function detail(kind: string, id: string) {
     const all = await w.beings();
     return {
       being: await w.being(id),
+      // For the watchers only: the hidden genome (STATE is mounted in the observatory, never in the forge or eye).
+      genome: (await genomes())[id] ?? null,
       soul: (await w.readText(`beings/${id}/soul.md`)).slice(-12000),
       aura: await code(`beings/${id}/aura.glsl`),
       form: await code(`beings/${id}/blocks.json`),

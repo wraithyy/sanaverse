@@ -283,7 +283,8 @@ function placeLabels() {
       labelBox.append(el);
       nameLabels.set(id, el);
     }
-    el.textContent = "b" in s ? [s.b.sigil, s.b.name, s.b.epithet ? `· ${s.b.epithet}` : ""].filter(Boolean).join(" ") : thingLabel(s.e);
+    el.textContent = "b" in s ? [s.b.sigil, s.b.name, s.b.epithet ? `· ${s.b.epithet}` : "", state?.minds?.[s.id] ? "· raised mind" : ""].filter(Boolean).join(" ") : thingLabel(s.e);
+    el.classList.toggle("raised", "b" in s && !!state?.minds?.[s.id]);
     el.classList.toggle("sel", id === selected);
     const p = project(s.pos);
     el.style.left = `${p.x}px`;
@@ -529,7 +530,7 @@ const DEED: Record<string, string> = {
   speech: "says", make: "builds", monument: "raises a monument", gift: "gives", use: "uses", axiom: "invents a dimension", verb: "invents a verb",
   form: "sculpts", naming: "takes a sign", purpose: "finds a purpose", gather: "gathers dust", act: "acts", behold: "beholds", birth: "is born", shift: "moves", admire: "admires",
   guild: "guild", commission: "commission", landscape: "shapes the land", festival: "festival", discover: "discovers",
-  power: "invents a power", trigger: "sets a work going", teach: "teaches", inherit: "inherits",
+  power: "invents a power", trigger: "sets a work going", teach: "teaches", inherit: "inherits", courtship: "wishes for a child with",
 };
 const nameOf = (id: string) => sims.get(id)?.b.name ?? thingSims.get(id)?.e.name ?? id;
 
@@ -652,6 +653,8 @@ function animate(e: Ev, seconds: number) {
     const at = placeMarks.get(String(e.target ?? ""))?.pos;
     const cast = at ? [...sims.values()].filter((x) => x.alive && x.target.distanceTo(at) < 25).map((x) => x.id) : [];
     if (cast.length > 1) gathering = { cast, until: uTime.value + 40 };
+  } else if (e.kind === "courtship") {
+    flows.add(who, () => sims.get(target ?? "")?.pos, STYLE.birth, seconds);
   } else if (e.kind === "teach") {
     flows.add(who, () => sims.get(target ?? "")?.pos, STYLE.glyph, seconds);
   } else if (e.kind === "trigger") {

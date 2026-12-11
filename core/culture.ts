@@ -294,7 +294,7 @@ const teach: Verb = {
 // When a being dies its strongest living child inherits its inventions (their royalties), its standing works and half its renown.
 export async function bequeath(deadId: string) {
   const dead = await w.being(deadId);
-  const heir = (await w.beings()).filter((b) => b.alive && b.parent === deadId).sort((a, b) => b.energy - a.energy)[0];
+  const heir = (await w.beings()).filter((b) => b.alive && (b.parent === deadId || (b.parents ?? []).includes(deadId))).sort((a, b) => b.energy - a.energy)[0];
   if (!heir) return;
   const passed: string[] = [];
   for (const f of existsSync(w.path("verbs")) ? readdirSync(w.path("verbs")).filter((n) => /^[\w-]+\.meta\.json$/.test(n)) : []) {

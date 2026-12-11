@@ -9,11 +9,18 @@ export async function runBeingCode(file: string, input: unknown[], exportName = 
   // Fail closed: where credentials live, being code may only run in the forge.
   if (!forge && process.env.COSMOS_REQUIRE_FORGE) return { ok: false, error: "the forge is cold (COSMOS_FORGE_URL missing)" };
   if (forge) {
-    try {
-      const r = await fetch(`${forge}/run`, { method: "POST", body: JSON.stringify({ file, input, exportName }) });
-      return (await r.json()) as RunResult; // forge returns the RunResult shape it got from runLocal
-    } catch (e) {
-      return { ok: false, error: `forge unreachable: ${String(e)}` };
+    // A file written a moment ago by the orchestrator can still look empty through the forge's shared mount
+    // (Colima's file sharing caches); a parse error of that kind is retried before it counts against the being.
+    for (let attempt = 0; ; attempt++) {
+      let r: RunResult;
+      try {
+        const res = await fetch(`${forge}/run`, { method: "POST", body: JSON.stringify({ file, input, exportName }) });
+        r = (await res.json()) as RunResult; // forge returns the RunResult shape it got from runLocal
+      } catch (e) {
+        return { ok: false, error: `forge unreachable: ${String(e)}` };
+      }
+      if (r.ok || attempt >= 3 || !/Unexpected end of file/.test(r.error)) return r;
+      await Bun.sleep(400 * (attempt + 1));
     }
   }
   return runLocal(file, input, exportName);

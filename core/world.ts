@@ -36,6 +36,7 @@ export type Config = {
   costs: Record<string, number>;
   affinity: Record<string, Record<string, number>>;
   god: { every: number; model: string };
+  evolution?: { enabled?: boolean; ladder?: Record<string, string[]>; budget_weight?: Record<string, number>; renown?: number; works?: number; age?: number; max_ascended?: number; hybrid_chance?: number };
 };
 export const cfg = Bun.TOML.parse(await Bun.file(join(ROOT, "cosmos.toml")).text()) as Config; // shape documented in cosmos.toml
 
@@ -75,6 +76,8 @@ export type Being = {
   renown?: number; // admiration others gave this being's works; draws more rain, fades 10% each epoch
   admirers?: Record<string, number>; // admirer -> times admired, so the same fan counts less each time
   pupils?: Record<string, number>; // pupil -> lessons given
+  parents?: string[]; // both parents of a child begotten by two
+  courting?: { with: string; epoch: number; energy: number }; // a standing wish to beget a child together
   sigil?: string;
   epithet?: string;
 };

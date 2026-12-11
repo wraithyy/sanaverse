@@ -13,7 +13,7 @@ const code = (title: string, src: string | null | undefined) => (src ? `<h4>${es
 const chips = (xs: (string | false | undefined)[]) => `<div class="chips">${xs.filter(Boolean).map((x) => `<span class="chip">${esc(x)}</span>`).join("")}</div>`;
 
 const VERB: Record<string, string> = {
-  burn: "burns", found: "founds", decree: "decrees", offer: "offers a trade", trade: "trades", decline: "declines", travel: "travels", cosmic: "cosmic event", write: "writes", unmake: "tears apart", whisper: "whispers secretly to", monument: "raises a monument", gather: "gathers dust", form: "sculpts", admire: "admires", guild: "guild", commission: "commission", landscape: "shapes the land", festival: "festival", discover: "discovers", power: "invents a power", trigger: "sets a work going", teach: "teaches", inherit: "inherits", thought: "thinks", speech: "says", axiom: "invents a dimension", verb: "invents a verb", birth: "is born", death: "fades", make: "builds", use: "uses",
+  burn: "burns", found: "founds", decree: "decrees", offer: "offers a trade", trade: "trades", decline: "declines", travel: "travels", cosmic: "cosmic event", write: "writes", unmake: "tears apart", whisper: "whispers secretly to", monument: "raises a monument", gather: "gathers dust", form: "sculpts", admire: "admires", guild: "guild", commission: "commission", landscape: "shapes the land", festival: "festival", discover: "discovers", power: "invents a power", trigger: "sets a work going", teach: "teaches", inherit: "inherits", courtship: "wishes for a child with", thought: "thinks", speech: "says", axiom: "invents a dimension", verb: "invents a verb", birth: "is born", death: "fades", make: "builds", use: "uses",
   gift: "gives", act: "acts", shift: "moves", ruin: "ruin", era: "era", omen: "omen", naming: "takes a name", purpose: "finds a purpose",
   aura: "reshapes the look of", handler: "teaches behavior to", scene: "meeting", falter: "falters", hibernation: "sleep", law: "law",
 };
@@ -27,7 +27,7 @@ export function events(ctx: Ctx, evs: Ev[], showEpoch = true) {
   }).join("")}</ol>`;
 }
 
-type BeingD = { being: { id: string; name: string; species: string; energy: number; generation: number; parent: string | null; born: number; alive: boolean; coords: Record<string, number>; purpose?: string; sigil?: string; epithet?: string }; soul: string; aura: string | null; children: { id: string }[]; made: { id: string }[]; invented: string[]; events: Ev[] };
+type BeingD = { being: { id: string; name: string; species: string; energy: number; generation: number; parent: string | null; born: number; alive: boolean; coords: Record<string, number>; purpose?: string; sigil?: string; epithet?: string }; soul: string; aura: string | null; children: { id: string }[]; made: { id: string }[]; invented: string[]; events: Ev[]; genome?: Record<string, number> | null };
 export function being(ctx: Ctx, d: BeingD, axes: { name: string; min: number; max: number }[]) {
   const b = d.being;
   const coords = axes.length
@@ -41,6 +41,7 @@ export function being(ctx: Ctx, d: BeingD, axes: { name: string; min: number; ma
 ${chips([`gen ${b.generation}`, `energy ${b.energy}`, `carries ${(b as { matter?: number }).matter ?? 0} matter`, `born epoch ${b.born}`, b.alive ? "alive" : "faded", b.id])}
 <p><em>Lives for:</em> ${esc(b.purpose ?? "unknown")}</p>
 ${(b as { temperament?: string }).temperament ? `<p><em>Nature:</em> ${esc((b as { temperament?: string }).temperament)}</p>` : ""}
+${d.genome ? `<p class="dim"><em>Hidden genome</em> (the being never sees it): ${Object.entries(d.genome).map(([k, v]) => `${esc(k)} ${esc(v)}`).join(" · ")}</p>` : ""}
 ${(b as { renown?: number }).renown ? `<p class="dim">Renown ${((b as { renown?: number }).renown ?? 0).toFixed(1)}: others admire its works, so it draws more rain.</p>` : ""}
 ${(b as { lifespan?: number }).lifespan !== undefined ? `<p class="dim">Born in epoch ${b.born}; its time ends around epoch ${(b as { lifespan?: number }).lifespan}.</p>` : ""}
 <table><tr><td>parent</td><td>${link(ctx, b.parent, "being")}</td></tr>

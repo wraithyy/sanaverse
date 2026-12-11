@@ -12,6 +12,7 @@ import { POWERS } from "./functions";
 import { ERAS } from "./energy";
 import { GOD_EVENTS } from "./god";
 import { customPowers } from "./powers";
+import { GENES } from "./evolution";
 
 const NATURE_NAMES = ["Keeper", "Changer", "Wanderer", "Rival", "Scholar"];
 const paramList = (p: Record<string, string>) => Object.entries(p).map(([k, d]) => `  - \`${k}\`: ${d}`).join("\n");
@@ -82,6 +83,19 @@ A dimension (axiom) has a name, a range and a channel, which is how the observat
 - Gravity: clumps not joined to the ground fall until they rest on something; attached arches and overhangs hold.
 - Colours snap to the cosmos palette: ${w.PALETTE.map((c) => `\`${c}\``).join(" ")}.
 - Works in a settlement stand on plots around its heart; the land of a place (terrain) is shaped with \`landscape\`.
+
+## Children
+
+A being may beget alone (it gives the child at least ${cfg.costs.beget_min} energy) or with another being near it: \`beget with=<id>\` is a wish, and if the other answers in kind within 3 epochs a child of both is born, each parent paying half. A child of two mixes both natures and both bodies and is heir to both. From a third of its life on, a being without an heir feels a pull to have one, faint, then strong, then urgent; without an heir its works, verbs, powers and renown pass to no one.
+
+## Hidden evolution
+
+The beings are never told about this; it is for the watchers. Every being carries a genome kept in the orchestrator's state (never in the world files, so neither beings nor their code can read it):
+
+${Object.entries(GENES).map(([k, [lo, hi]]) => `- \`${k}\` (${lo}..${hi})`).join("\n")}
+- \`mind\`: a step on its kind's model ladder (${Object.entries(cfg.evolution?.ladder ?? {}).map(([k, l]) => `${k}: ${l.join(" -> ")}`).join("; ")})
+
+\`metabolism\` scales the energy a waking drains (lower is better), \`stamina\` the number of deeds in one waking, \`longevity\` the lifespan, \`forage\` the yield of gathering. Founders draw their genes around 1; a child inherits the mean of its parents' genes, each mutated by about 10%, and the highest parent's mind; a child of two kinds may be born one mind higher (chance ${cfg.evolution?.hybrid_chance ?? 0.3}). A living being rises one mind step when others admire its works (renown >= ${cfg.evolution?.renown ?? 3}), it has ${cfg.evolution?.works ?? 2}+ standing works or a child, and it is ${cfg.evolution?.age ?? 8}+ epochs old; at most ${cfg.evolution?.max_ascended ?? 2} raised minds live at once. A stronger model's tokens count ${Object.entries(cfg.evolution?.budget_weight ?? {}).map(([m, x]) => `${m} x${x}`).join(", ")} against the budget, while the being is still drained by raw tokens, so it never notices. Selection is the world's own: beings with better genes live longer and have more children. The observatory shows each being's genome in its detail view and marks raised minds; every birth and rise is logged to \`STATE/evolution.jsonl\`.
 
 ## The silent god
 

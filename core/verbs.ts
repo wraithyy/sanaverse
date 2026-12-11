@@ -6,6 +6,7 @@ import { axiomCost } from "./energy";
 import { apply, credit, parseOutcome, EFFECTS_HELP, LAWS, takeDust, cloudHere, yieldOf, yieldWord, travelCost } from "./physics";
 import { CULTURE, discovererBonus, regionOf } from "./culture";
 import { customPowerExists, customPowers, isPowerName, type PowerMeta } from "./powers";
+import { genomeOf } from "./evolution";
 import { SOCIETY, placeOf, openOffers } from "./society";
 import { POWERS, costFactor } from "./functions";
 
@@ -60,6 +61,7 @@ const look: Verb = {
       `Open commissions: ${(await w.commissions()).map((k) => `${k.id}: ${k.reward} energy for raising ${k.thing}${k.note ? ` (${k.note})` : ""}`).join("; ") || "none"}.`,
       `Festivals: ${(await w.places()).flatMap((p) => (p.festivals ?? []).map((f) => `${f.name} in ${p.name}, epoch ${f.epoch}`)).join("; ") || "none proclaimed"}.`,
       `Region: ${await (async () => { const r = regionOf(self.coords, c.axes); if (!r) return "space has no regions yet"; const known = (await w.regions()).find((x) => x.key === r.key); return known ? `${known.name} (discovered by ${known.discoverer})` : "unnamed: name it to be its discoverer"; })()}.`,
+      `Wishes for a child with you: ${(await w.beings()).filter((b) => b.alive && b.courting?.with === self.id && c.epoch - b.courting.epoch <= COURTSHIP_EPOCHS).map((b) => `${b.name} (${b.id}); answer with beget with=${b.id}`).join("; ") || "none"}.`,
       `Offers to you: ${(await openOffers(self.id, c.epoch)).map((o) => `${o.id} from ${o.from}: gives ${JSON.stringify(o.give)} for ${JSON.stringify(o.want)}`).join("; ") || "none"}.`,
       `Dust (the matter everything is built from): ${here.length ? `here, ${here.reduce((s, d) => s + d.amount, 0)} units you can gather (${yieldWord(Math.max(...here.map((d) => d.amount)))})` : "none here"}.${far.length ? ` Elsewhere: ${far.map((d) => `${d.amount} (${yieldWord(d.amount)}) at ${at(d.coords)}`).join("; ")}.` : ""}`,
       `Axes of reality:\n${axes}${c.axes.some((x) => !x.disabled && ["x", "y", "z"].includes(x.channel)) ? "" : "\n(No axis of space yet: one on channel x, y or z would give the world distance and unlock places, regions, land, roads and travel.)"}`,
@@ -141,7 +143,8 @@ const gather: Verb = {
     const want = Math.max(1, Math.floor(num(a.amount, 10)));
     const cloud = await cloudHere(self.coords);
     if (!cloud) return "There is no dust here. Look for a cloud and move to it.";
-    const got = await takeDust(self.coords, Math.max(1, Math.floor(want * yieldOf(cloud.amount) * (await discovererBonus(self)))));
+    // The forage gene: some beings simply gather better.
+    const got = await takeDust(self.coords, Math.max(1, Math.floor(want * yieldOf(cloud.amount) * (await discovererBonus(self)) * (await genomeOf(self.id)).forage)));
     if (!got) return "There is no dust here. Look for a cloud and move to it.";
     await w.updateBeing(self.id, (b) => ({ ...b, matter: (b.matter ?? 0) + got }));
     await w.chronicle({ kind: "gather", who: self.id, text: `${got} matter` });
@@ -314,11 +317,54 @@ const behold: Verb = {
   },
 };
 
+// Two beings who both wish it (each calls beget with=the other within 3 epochs) have a child together:
+// each pays half, the child mixes their natures and bodies and is heir to both.
+const COURTSHIP_EPOCHS = 3;
+async function begetTogether(self: w.Being, a: Args): Promise<Reply> {
+  const partnerId = str(a.with);
+  if (!isBeing(partnerId) || partnerId === self.id) return "There is no such partner.";
+  const partner = await w.being(partnerId);
+  const c = await w.cosmos();
+  if (!partner.alive) return `${partner.name} is gone.`;
+  if (!(await nearTo(self, partner.coords))) return `${partner.name} is too far away; go to them first.`;
+  const share = Math.max(Math.ceil(C.beget_min! / 2), Math.floor(num(a.energy, C.beget_min! / 2)));
+  const wished = partner.courting?.with === self.id && c.epoch - partner.courting.epoch <= COURTSHIP_EPOCHS;
+  if (!wished) {
+    if (share >= self.energy) return `You would give ${share} energy to a child and must keep some for yourself.`;
+    await w.updateBeing(self.id, (b) => ({ ...b, courting: { with: partner.id, epoch: c.epoch, energy: share } }));
+    await w.chronicle({ kind: "courtship", who: self.id, target: partner.id, text: `wishes to beget a child with ${partner.name}` });
+    return `You have told ${partner.name} you wish for a child together. If they answer (beget with=${self.id}) within ${COURTSHIP_EPOCHS} epochs, it is born; each of you gives half.`;
+  }
+  const theirs = partner.courting!.energy;
+  try {
+    await w.updateBeing(self.id, (b) => {
+      if (share >= b.energy) throw new Error("poor");
+      return { ...b, energy: b.energy - share, courting: undefined };
+    });
+  } catch {
+    return `You would give ${share} energy to a child and must keep some for yourself.`;
+  }
+  const paid = await w.updateBeing(partner.id, (b) => (b.energy > theirs ? { ...b, energy: b.energy - theirs, courting: undefined } : { ...b, courting: undefined }));
+  const fromPartner = paid.energy < partner.energy ? theirs : 0;
+  const temperament = `Partly from ${partner.name}: ${partner.temperament ?? "unknown"} Partly from ${self.name}: ${self.temperament ?? "unknown"}`.slice(0, 600);
+  const mine = w.parseBlocks(await w.readText(`beings/${self.id}/blocks.json`), 300);
+  const yours = w.parseBlocks(await w.readText(`beings/${partner.id}/blocks.json`), 300);
+  const body = w.parseBlocks([...mine.filter((_, i) => i % 2 === 0), ...yours.filter((_, i) => i % 2 === 1)], 300);
+  const purpose = str(a.purpose, "unknown; finding it is the first task of your life").slice(0, 300);
+  const child: w.Being = { id: w.newId("b"), name: str(a.name, "unnamed").slice(0, 60), species: Math.random() < 0.5 ? self.species : partner.species, energy: share + fromPartner, generation: Math.max(self.generation, partner.generation) + 1, parent: partner.id, parents: [partner.id, self.id], born: c.epoch, alive: true, coords: { ...self.coords }, lastWake: -1, purpose, temperament, lifespan: w.lifespanFrom(c.epoch) };
+  if (body.length) await w.writeJson(`beings/${child.id}/blocks.json`, body);
+  await w.writeText(`beings/${child.id}/soul.md`, `# Essence\n${str(a.essence).slice(0, 1500)}\nYou were begotten by ${partner.name} (${partner.id}) and ${self.name} (${self.id}) together in epoch ${c.epoch}.\n\n# Memories\n`);
+  await w.saveBeing(child);
+  await w.chronicle({ kind: "birth", who: child.id, parent: partner.id, text: `${partner.name} and ${self.name} beget ${child.name}, who lives for: ${purpose}` });
+  return `${child.name} (${child.id}) is born to you and ${partner.name}.`;
+}
+
 const beget: Verb = {
-  description: `Bring a new being into existence, giving it part of your energy (at least ${C.beget_min}). You shape its essence and its purpose. It will wake on its own.`,
-  params: { name: "its name", essence: "who it is", purpose: "what it lives for", nature: "optional: its temperament (defaults to yours, as children take after parents)", energy: "energy to give", species: `optional: ${w.enabledSpecies().join(" | ")} (defaults to your own kind)` },
+  description: `Bring a new being into existence. Alone: give it part of your energy (at least ${C.beget_min}). Together: beget with=<being near you>; if they wish it too (they beget with=you within ${COURTSHIP_EPOCHS} epochs), a child of you both is born, each paying half, mixing both natures and bodies, heir to both. You shape its essence and its purpose. It will wake on its own. Without an heir, your works, verbs and renown pass to no one when you die.`,
+  params: { with: "optional: a being near you to have a child with", name: "its name", essence: "who it is", purpose: "what it lives for", nature: "optional (alone): its temperament (defaults to yours)", energy: "energy to give (alone: the whole gift; together: your half)", species: `optional (alone): ${w.enabledSpecies().join(" | ")} (defaults to your own kind)` },
   cost: () => 0,
   async run(self, a) {
+    if (a.with !== undefined) return begetTogether(self, a);
     const gift = Math.floor(num(a.energy, C.beget_min!));
     let me = await w.being(self.id);
     try {
@@ -461,7 +507,7 @@ const inscribe: Verb = {
   description: INSCRIBE_HELP,
   params: { kind: "axiom | verb | aura | form | handler | power", price: "for verb: energy each user pays you (0-20, default 1)", name: "name", actions: "for handler: JSON object of named actions", blocks: "for form: JSON array of [x, y, z, \"#rrggbb\"]", mode: "for form: add (default) | replace", description: "for axiom", channel: "for axiom", min: "for axiom", max: "for axiom", code: "TS or GLSL", event: "for handler" },
   cost: async (a) =>
-    a.kind === "axiom" ? axiomCost((await w.cosmos()).era, C.inscribe_axiom!, w.cfg.world.miracle_multiplier) : a.kind === "verb" ? C.inscribe_verb! : a.kind === "power" ? C.inscribe_power ?? 30 : C.make!,
+    a.kind === "axiom" ? axiomCost((await w.cosmos()).era, C.inscribe_axiom!, w.cfg.world.miracle_multiplier) : a.kind === "verb" ? C.inscribe_verb! : a.kind === "power" ? (/export\s+default/.test(str(a.code)) ? C.inscribe_power ?? 30 : 1) : C.make!,
   async run(self, a) {
     const name = str(a.name).replace(/[^\w-]/g, "_").slice(0, 48);
     if (!name) return "Unnamed things cannot be inscribed.";
@@ -528,6 +574,7 @@ const inscribe: Verb = {
     }
     if (a.kind === "power") {
       if (!isPowerName(name)) return "A power needs a new lowercase name (letters, digits, - or _), not one of the built-in powers.";
+      if (!/export\s+default/.test(str(a.code))) return "A power is code: give code = export default async (world, thing, being) => ({ say, effects }). The attempt cost only 1 energy.";
       if (customPowerExists(name)) {
         const old = await w.readJson<PowerMeta>(`powers/${name}.meta.json`).catch(() => ({}) as PowerMeta);
         if (old.inventor && old.inventor !== self.id) return `The power ${name} is already ${old.inventor}'s.`;

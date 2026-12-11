@@ -1,3 +1,4 @@
+import { modelFor } from "./evolution";
 import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,7 +8,7 @@ import { PRIMORDIAL, invoke, CHANNELS, dynamicVerbs } from "./verbs";
 export type WakeResult = { text: string; tokens: number; rateLimited: boolean; error?: string };
 
 const MCP = join(import.meta.dir, "mcp.ts");
-const mcpEnv = (b: w.Being) => ({ COSMOS_BEING: b.id, COSMOS_WORLD: w.WORLD, COSMOS_FORGE_URL: process.env.COSMOS_FORGE_URL ?? "", COSMOS_REQUIRE_FORGE: process.env.COSMOS_REQUIRE_FORGE ?? "", COSMOS_EYE_URL: process.env.COSMOS_EYE_URL ?? "" });
+const mcpEnv = (b: w.Being) => ({ COSMOS_BEING: b.id, COSMOS_WORLD: w.WORLD, COSMOS_STATE: w.STATE, COSMOS_FORGE_URL: process.env.COSMOS_FORGE_URL ?? "", COSMOS_REQUIRE_FORGE: process.env.COSMOS_REQUIRE_FORGE ?? "", COSMOS_EYE_URL: process.env.COSMOS_EYE_URL ?? "" });
 const RATE = /rate.?limit|usage limit|quota exceeded|too many requests|\b429\b/i;
 // Gemini keeps its built-in tools unless excluded; beings may only act through cosmos MCP verbs.
 const GEMINI_EXCLUDE = ["run_shell_command", "read_file", "write_file", "replace", "glob", "grep_search", "list_directory", "read_many_files", "web_fetch", "google_web_search", "save_memory", "write_todos"];
@@ -36,7 +37,7 @@ function failure(r: { out: string; err: string; code: number }, tokens: number):
 async function claude(b: w.Being, prompt: string, dir: string): Promise<WakeResult> {
   const mcp = JSON.stringify({ mcpServers: { cosmos: { command: "bun", args: [MCP], env: mcpEnv(b) } } });
   const r = await exec(
-    ["claude", "-p", prompt, "--output-format", "json", "--model", w.cfg.species.claude!.model,
+    ["claude", "-p", prompt, "--output-format", "json", "--model", await modelFor(b),
       "--mcp-config", mcp, "--strict-mcp-config", "--tools", "", "--allowedTools", "mcp__cosmos"],
     dir,
     "claude",
@@ -55,7 +56,7 @@ async function claude(b: w.Being, prompt: string, dir: string): Promise<WakeResu
 async function codex(b: w.Being, prompt: string, dir: string): Promise<WakeResult> {
   const env = Object.entries(mcpEnv(b)).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(",");
   const r = await exec(
-    ["codex", "exec", "--json", "--skip-git-repo-check", "-s", "read-only", "-m", w.cfg.species.codex!.model,
+    ["codex", "exec", "--json", "--skip-git-repo-check", "-s", "read-only", "-m", await modelFor(b),
       "-c", 'approval_policy="never"', "-c", 'model_reasoning_effort="low"', "-c", 'mcp_servers.cosmos.command="bun"', "-c", 'mcp_servers.cosmos.default_tools_approval_mode="approve"',
       "-c", `mcp_servers.cosmos.args=[${JSON.stringify(MCP)}]`, "-c", `mcp_servers.cosmos.env={${env}}`, prompt],
     dir,
